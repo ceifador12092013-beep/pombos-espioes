@@ -1,0 +1,42 @@
+steps:
+  - label: "🎬 Render trecho %n Pombos espiões PT"
+    key: render
+    parallelism: 8
+    agents:
+      queue: "linux-small"
+    timeout_in_minutes: 120
+    artifact_paths:
+      - "frames/*.png"
+    command: |
+      set -e
+      (sudo apt-get update -qq && sudo apt-get install -y -qq libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 libxcursor1 libxinerama1 libxrandr2) || true
+      if [ ! -x blender-4.2.9-linux-x64/blender ]; then
+        curl -fsSL -o blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.9-linux-x64.tar.xz
+        tar -xf blender.tar.xz
+      fi
+      TOTAL=848
+      JOBS=$$BUILDKITE_PARALLEL_JOB_COUNT
+      IDX=$$BUILDKITE_PARALLEL_JOB
+      PER=$$(( (TOTAL + JOBS - 1) / JOBS ))
+      START=$$(( IDX * PER + 1 ))
+      END=$$(( START + PER - 1 ))
+      if [ $$END -gt $$TOTAL ]; then END=$$TOTAL; fi
+      curl -fsSL -o pombos-espioes-anim.zip https://github.com/ceifador12092013-beep/pombos-espioes/releases/download/v1/pombos-espioes-anim.zip && unzip -o -q pombos-espioes-anim.zip
+      echo "Trecho $$START-$$END de $$TOTAL (job $$IDX de $$JOBS)"
+      ./blender-4.2.9-linux-x64/blender -b pombos-espioes-anim.blend --python render_range_pombos.py -- $$START $$END
+      ls frames | wc -l
+  - wait
+  - label: "🎞️ Montar Pombos espiões PT"
+    timeout_in_minutes: 30
+    agents:
+      queue: "linux-small"
+    artifact_paths:
+      - "pombos-espioes-pt-480p.mp4"
+    command: |
+      set -e
+      buildkite-agent artifact download "frames/*.png" .
+      ls frames | wc -l
+      command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core python3-pil)
+      python3 -c "import PIL" || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil)
+      python3 montar_pombos.py
+      ls -lh pombos-espioes-pt-480p.mp4
