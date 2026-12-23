@@ -21,9 +21,9 @@ steps:
       START=$$(( IDX * PER + 1 ))
       END=$$(( START + PER - 1 ))
       if [ $$END -gt $$TOTAL ]; then END=$$TOTAL; fi
-      curl -fsSL -o pombos-espioes-anim.zip https://github.com/ceifador12092013-beep/pombos-espioes/releases/download/v1/pombos-espioes-anim.zip && unzip -o -q pombos-espioes-anim.zip
+      curl -fsSL -o pombos-espioes-anim-v4.zip https://github.com/ceifador12092013-beep/pombos-espioes/releases/download/v2/pombos-espioes-anim-v4.zip && unzip -o -q pombos-espioes-anim-v4.zip
       echo "Trecho $$START-$$END de $$TOTAL (job $$IDX de $$JOBS)"
-      ./blender-4.2.9-linux-x64/blender -b pombos-espioes-anim.blend --python render_range_pombos.py -- $$START $$END
+      ./blender-4.2.9-linux-x64/blender -b pombos-espioes-anim-v4.blend --python render_range_pombos.py -- $$START $$END
       ls frames | wc -l
   - wait
   - label: "🎞️ Montar Pombos espiões PT"
